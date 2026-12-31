@@ -1,0 +1,10 @@
+# What the app's private Python needs. Expressive voices are an optional download inside the app.
+pip
+httpx==0.29.0
+livekit==1.4.0
+numpy==2.6.0
+piper-tts==1.9.3
+psutil==7.2.2
+sherpa-onnx==2.0.4
+sounddevice==0.5.6
+soxr==1.2.0

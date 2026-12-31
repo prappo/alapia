@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Bangla voice chat</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#12181b);--panel:light-dark(#d9e0e4,#1b2327);--ink:light-dark(#101619,#edf2f4);
+--soft:light-dark(#4c5a62,#a2b1b9);--line:light-dark(#aebac1,#3a474e);--go:light-dark(#0b6b57,#3cc9a5);--on-go:light-dark(#fff,#06251d);--red:light-dark(#c2210f,#ff7a68)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Kohinoor Bangla","Noto Sans Bengali",sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+main{display:flex;flex-direction:column;height:100%;padding:24px max(24px,4vw)}
+h1{font-size:20px;margin:0}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+#mode{color:var(--soft)}
+#log{flex:1;overflow-y:auto;padding:24px 0;display:flex;flex-direction:column;gap:14px}
+#log p{margin:0;max-width:34em;font-size:20px;line-height:1.6;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:var(--panel);padding:8px 16px;border-radius:14px}
+.live{opacity:.65}
+#log small{display:block;font-size:13px;color:var(--soft)}
+#log .err{color:var(--red);font-size:16px}
+#empty{margin:auto;text-align:center;color:var(--soft)}
+#empty b{display:block;font-size:28px;font-weight:600;color:var(--ink)}
+.bar{display:flex;gap:10px;flex-wrap:wrap}
+button,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer}button:disabled,select:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+#talk{flex:1 1 200px;min-height:56px;font-size:18px;font-weight:600;background:var(--go);color:var(--on-go);border:0}
+#talk.on{background:var(--ink);color:var(--bg)}
+aside{background:var(--panel);padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:20px}
+label,.lab{display:block;font-weight:600;margin-bottom:6px}
+label output{float:right;font-weight:400}
+select,textarea{width:100%}textarea{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;margin-bottom:10px}
+summary{font-weight:600;cursor:pointer;min-height:32px}[hidden]{display:none!important}.tick{font-weight:400;display:flex;gap:8px;align-items:center;min-height:36px}.tick input{width:18px;height:18px;accent-color:var(--go)}#call{width:100%;background:var(--go);color:var(--on-go);border:0;font-weight:600}
+input[type=range]{width:100%;height:28px;accent-color:var(--go);margin:0}
+.hint{font-size:14px;color:var(--soft);margin:6px 0 0}
+#get{width:100%;margin-top:8px}
+#use{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:14px;font-variant-numeric:tabular-nums}
+#use div{display:flex;justify-content:space-between}
+@media(max-width:760px){body{display:block;height:auto}html{height:auto}main{height:78vh;padding:16px}aside{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Bangla voice chat</h1><span id="mode" role="status">Connecting…</span></header>
+  <div id="log"><div id="empty"><b>কথা বলুন</b>Press Start talking, let the greeting finish, then speak.</div></div>
+  <div class="bar">
+    <button id="talk" disabled>Start talking</button>
+    <button id="hush" title="Stop the current reply">Stop reply</button>
+    <button id="forget" title="Clear the conversation and its memory">New chat</button>
+  </div>
+</main>
+<aside>
+  <div><label for="asr">Listening (speech to text)</label><select id="asr"></select></div>
+  <div><label for="model">AI model</label><select id="model"></select>
+    <button id="get" hidden></button></div>
+  <div><label for="tts">Voice (text to speech)</label><select id="tts"></select></div>
+  <div><label for="speed">Speaking speed <output id="speedv"></output></label><input id="speed" type="range" min="0.6" max="1.6" step="0.05"></div>
+  <div><label for="pause">Wait before replying <output id="pausev"></output></label><input id="pause" type="range" min="0.3" max="1.5" step="0.05">
+    <p class="hint">Raise this if it cuts you off mid-sentence.</p></div>
+  <div><label for="echo">Interrupting</label><select id="echo">
+    <option value="cancel">On, using speakers</option>
+    <option value="headphones">On, using headphones (lightest)</option>
+    <option value="mute">Off, never listen while talking</option></select></div>
+  <details id="callbox"><summary>WhatsApp call</summary>
+    <div id="callset">
+      <label for="via">Connect through</label><select id="via"><option value="air">Speakers and mic (nothing to install)</option><option value="cable">BlackHole driver (cleanest)</option></select>
+      <p class="hint" id="viahint"></p>
+      <label for="greet">First words to the caller</label><textarea id="greet" rows="3" maxlength="300"></textarea>
+      <label for="notes">What it may tell callers</label><textarea id="notes" rows="4" maxlength="600" placeholder="For example: I'm in a meeting until 5. Take a message."></textarea>
+      <label class="tick" id="monrow"><input type="checkbox" id="monitor"> Let me hear the call</label>
+      <button id="call">Talk to the caller</button>
+      <p class="hint">Answer in WhatsApp first, then press this. Each call is saved as text in the calls folder.</p>
+    </div></details>
+  <div id="use"><div><span>Last reply started in</span><b id="lat">–</b></div>
+    <div><span>This app</span><span id="uapp">–</span></div>
+    <div><span>AI model</span><span id="ullm">–</span></div></div>
+</aside>
+<script>
+{
+const $=id=>document.getElementById(id), log=$('log');
+let st={}, live=null, bot=null, botTurn=-1, retry=false;
+const post=d=>fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{});
+const mode=t=>{ $('mode').textContent=t };
+const add=(cls,text)=>{
+  $('empty')?.remove();
+  const p=document.createElement('p'); p.className=cls; p.textContent=text;
+  const near=log.scrollHeight-log.scrollTop-log.clientHeight<120;
+  log.append(p); while(log.children.length>200) log.firstChild.remove();
+  if(near) log.scrollTop=log.scrollHeight; return p };
+const note=(p,t)=>{ const s=document.createElement('small'); s.textContent=t; p.append(s) };
+const fill=(el,items,value)=>{
+  const key=JSON.stringify(items); if(el.dataset.key!==key){ el.dataset.key=key; el.replaceChildren(...items.map(([v,l])=>new Option(l,v))) }
+  el.value=value };
+const showGet=()=>{
+  const id=$('model').value, m=(st.models||[]).find(m=>m.id===id), pc=st.progress?.[id];
+  $('get').hidden=!m||m.installed; $('get').disabled=pc!==undefined;
+  $('get').textContent=pc!==undefined?`Downloading… ${pc}%`:`Download ${id}` };
+const idle=()=>mode(st.status||(st.call?'On a call':st.listening?'Listening':'Mic is off'));
+const on={
+  state(d){
+    const picked=$('model').value, wasMissing=(st.models||[]).some(m=>m.id===picked&&!m.installed);
+    st=d; const s=d.settings;
+    fill($('asr'),d.asr,s.asr); fill($('tts'),d.tts,s.tts);
+    fill($('model'),d.models.map(m=>[m.id,m.label+(m.installed?'':' (not downloaded)')]),wasMissing&&d.models.some(m=>m.id===picked&&!m.installed)?picked:s.model);
+    $('echo').value=s.echo;
+    for(const k of ['speed','pause']) if(document.activeElement!==$(k)){ $(k).value=s[k]; label(k) }
+    retry=!d.ready&&!d.busy;
+    for(const k of ['asr','tts','model']) $(k).disabled=!d.ready||d.busy;
+    $('talk').disabled=d.busy; $('talk').className=d.listening?'on':'';
+    $('talk').textContent=retry?'Retry':d.listening?'Turn mic off':'Start talking';
+    $('via').value=s.call_via; $('via').options[1].disabled=!d.cable; $('via').options[1].text=d.cable?'BlackHole driver (cleanest)':'BlackHole driver (not installed)';
+    $('via').disabled=d.call; $('monrow').hidden=s.call_via==='air';
+    $('viahint').textContent=s.call_via==='air'?'Keep WhatsApp on your normal mic and speakers. No headphones, medium volume, quiet room.':'WhatsApp mic: BlackHole 2ch. Speaker: BlackHole 16ch.';
+    $('call').disabled=d.busy||!d.ready||d.call;
+    $('call').textContent=d.call?'Talking to the caller':'Talk to the caller';
+    for(const [id,k] of [['greet','call_greeting'],['notes','call_notes']]) if(document.activeElement!==$(id)) $(id).value=s[k];
+    $('monitor').checked=s.call_monitor; if(d.call) $('talk').textContent='Leave the call';
+    showGet(); idle() },
+  progress(d){ st.progress=d.progress; showGet() },
+  partial(d){ if(!d.text) return; live=live||add('user live',''); live.textContent=d.text; mode('Hearing you') },
+  user(d){
+    if(!live&&!d.text){ idle(); return }
+    const p=live||add('user',''); live=null; p.className='user'; p.textContent=d.text||'…';
+    if(d.note) note(p,d.note); else mode('Thinking'); if(d.note) idle(); log.scrollTop=log.scrollHeight },
+  bot(d){
+    if(botTurn!==d.turn||!bot?.isConnected){ bot=add('bot',d.text); botTurn=d.turn } else { bot.append(' '+d.text); log.scrollTop=log.scrollHeight }
+  },
+  latency(d){ $('lat').textContent=d.seconds.toFixed(2)+' s'; mode('Talking') },
+  paused(){ mode('Go on, listening') },
+  error(d){ add('err',d.text); idle() },
+  usage(d){
+    $('uapp').textContent=`${d.app_cpu}% of a core, ${(d.app_mb/1024).toFixed(1)} GB`;
+    $('ullm').textContent=d.llm_mb?`${d.llm_cpu}% of a core, ${(d.llm_mb/1024).toFixed(1)} GB`:'not loaded' }
+};
+const label=k=>{ $(k+'v').textContent=k==='speed'?(+$(k).value).toFixed(2)+'×':(+$(k).value).toFixed(2)+' s' };
+$('talk').onclick=()=>post({do:retry?'retry':st.listening?'stop':'start'});
+$('hush').onclick=()=>{ post({do:'hush'}); idle() };
+$('forget').onclick=()=>{ post({do:'forget'}); log.replaceChildren(); live=bot=null; idle() };
+$('get').onclick=()=>{ $('get').disabled=true; post({do:'download',model:$('model').value}) };
+for(const k of ['asr','tts']) $(k).onchange=()=>post({do:'set',key:k,value:$(k).value});
+$('model').onchange=()=>{ showGet(); if(st.models.find(m=>m.id===$('model').value)?.installed) post({do:'set',key:'model',value:$('model').value}) };
+$('via').onchange=()=>{ post({do:'quick',call_via:$('via').value}).then(()=>post({do:'refresh'})) };
+$('call').onclick=()=>post({do:'call'});
+$('greet').onchange=()=>post({do:'quick',call_greeting:$('greet').value});
+$('notes').onchange=()=>post({do:'quick',call_notes:$('notes').value});
+$('monitor').onchange=()=>post({do:'quick',call_monitor:$('monitor').checked});
+$('echo').onchange=()=>post({do:'quick',echo:$('echo').value});
+for(const k of ['speed','pause']){ $(k).oninput=()=>label(k); $(k).onchange=()=>post({do:'quick',[k]:+$(k).value}) }
+const es=new EventSource('/events');
+es.onmessage=e=>{ const d=JSON.parse(e.data); on[d.kind]?.(d) };
+es.onerror=()=>{ mode('Not connected. Is the program still running?'); $('talk').disabled=true };
+}
+</script>
+</body>
+</html>
