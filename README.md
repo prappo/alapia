@@ -15,3 +15,5 @@ A Mac app you talk to, in 41 languages. Speech recognition, the AI model (llama.
 - To add a language: a row in `engine/languages.py`, then `python engine/make_catalog.py` to pin its downloads.
 - The app was first called Duplex; this project folder still is. Models, settings and call transcripts are in `~/Library/Application Support/Alapia`.
 - `old-web/` is the earlier browser version; `old-web/start.command` still runs it.
+
+Run `./signing.sh` once before building: it makes a free local certificate, so macOS keeps Alapia's microphone and system audio permissions from one build to the next.

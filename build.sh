@@ -31,6 +31,15 @@ cp engine/{main,voice,ear,store,languages,knowledge,brain}.py engine/catalog.jso
 cp -Rc vendor/llama $res/llama
 driver/build.sh; cp -R $work/AlapiaAudio.driver $res/
 $res/python/bin/python3 -m compileall -q $res/engine
-codesign --force --deep --sign - $app 2>/dev/null
+# With the certificate from signing.sh, macOS keeps the app's permissions from one build to the next.
+sign=~/.alapia-signing
+if [[ -e $sign/identity ]]; then
+  security unlock-keychain -p "$(<$sign/password)" $sign/alapia.keychain-db
+  had=(${(Q)${(z)"$(security list-keychains -d user)"}})        # codesign only looks in listed keychains: list ours just for this
+  trap 'security list-keychains -d user -s $had' EXIT
+  security list-keychains -d user -s $had $sign/alapia.keychain-db
+  codesign --force --deep --sign "$(<$sign/identity)" $app 2>/dev/null
+  security list-keychains -d user -s $had; trap - EXIT
+else codesign --force --deep --sign - $app 2>/dev/null; fi
 codesign --verify --deep $app
 rm -rf $final; mv $app $final; du -sh $final
