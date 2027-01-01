@@ -1,9 +1,126 @@
+<div align="center">
+
+<img src="docs/icon.png" width="112" alt="">
+
 # Alapia
 
-A Mac app you talk to, in 41 languages. Speech recognition, the AI model (llama.cpp) and voice all run on this Mac.
+**A private AI voice assistant for your Mac that takes your calls for you.**
+
+You answer. The AI talks. You read along. It speaks 41 languages and runs entirely on your Mac.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
+  <img src="docs/hero-light.png" width="100%" alt="Three Alapia windows: past calls, the AI on two calls at once, and a conversation in Bangla">
+</picture>
+
+<sub>macOS 14.4 or later · Apple silicon · no account, no cloud, no monthly fee</sub>
+
+</div>
+
+## What it does
+
+- **Takes over calls in the apps you already use.** Alapia notices when a call starts in Chrome, Slack, Zoom or another app, and can talk for you. Your side goes silent, and you can take the call back at any moment.
+- **Handles two calls at once.** Each caller hears only their own answers.
+- **Saves every call as text**, so you can read and search it later.
+- **Talks with you too.** Ask it anything out loud, and interrupt it whenever you like.
+- **Stays private.** Listening, thinking and speaking all happen on your Mac. After the first download, it works without the internet.
+- **Is honest with callers.** Its standard greeting says it's an AI, and it's told never to hide that.
+
+## A closer look
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/knowledge-dark.png">
+  <img src="docs/knowledge-light.png" width="100%" alt="Knowledge settings: notes marked Only me or Callers too">
+</picture>
+
+**Teach it about you.** Add notes, PDFs or Word files. You choose what callers may hear and what's only for you.
+
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/callsettings-dark.png">
+  <img src="docs/callsettings-light.png" width="100%" alt="Call settings: what happens when a call starts, notes for callers, and the greeting">
+</picture>
+
+**Decide how it answers.** It can take over by itself, ask you first, or stay out. Write your own greeting.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/languages-dark.png">
+  <img src="docs/languages-light.png" width="100%" alt="Language settings with a searchable list of languages">
+</picture>
+
+**Speak your language.** English, বাংলা, हिन्दी, Español, العربية, 中文 and 35 more. Each one is a separate download.
+
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/voice-dark.png">
+  <img src="docs/voice-light.png" width="100%" alt="Voice and AI settings: voice, your own voice, speed and AI model">
+</picture>
+
+**Pick a voice, or use your own.** Read aloud for 25 seconds and it can speak like you. The recording isn't kept.
+
+</td>
+</tr>
+</table>
+
+<sub>These are real screens of the app. The conversations in them are made up.</sub>
+
+## Get started
+
+There's no ready-made download yet, so you build it yourself. You need Xcode and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/prappo/alapia.git
+cd alapia
+./signing.sh    # once: lets macOS remember the app's permissions between builds
+./build.sh
+open dist/Alapia.app
+```
+
+Then pick a language and an AI model:
+
+| AI model | Download | Your Mac's memory |
+|---|---|---|
+| Gemma 4 E2B: lighter and faster | 3.6 GB | 8 GB or more |
+| Gemma 4 E4B: smartest | 5.6 GB | 16 GB or more |
+
+**To let it take calls:** open Settings, Calls, and install the Alapia microphone. Your Mac asks for your password. Leave the microphone in your call apps on **Default**, then answer calls as usual.
+
+## Good to know
+
+- You answer the call yourself. Alapia takes over from there.
+- It can't tell apart two calls inside the same app, such as two Chrome tabs.
+- Calls have been tested with practice callers and a practice call page in Chrome. Real WhatsApp, Slack, Meet and Zoom calls still need testing.
+- 12 of the languages are marked "basic" in the app. It understands speech less accurately in those.
+- Calls are saved as text. Many places require you to tell the caller, so check the rules where you live.
+
+## How it works
+
+```
+caller's voice → speech recognition → AI model → voice → Alapia microphone → caller
+                 sherpa-onnx          llama.cpp   Piper or
+                                      (Gemma 4)   ZONOS3-Mini
+```
+
+The app is written in SwiftUI, with a Python voice engine inside it. The Alapia microphone is a small audio driver of our own.
+
+<details>
+<summary><b>Notes for developers</b></summary>
 
 - `dist/Alapia.app` is the finished app. It contains its own Python and needs nothing else in this folder.
-- `./build.sh` rebuilds it (needs Xcode and `uv`). macOS asks for the microphone again after each rebuild.
+- Without `./signing.sh`, macOS asks for the microphone and system audio again after each build. The certificate it makes is free and only means something on your own Mac.
 - `mac/` is the SwiftUI interface, `engine/` the voice engine. They exchange lines of JSON over stdin/stdout.
 - Two screens run side by side: Assistant (your own conversation) and Calls. In the engine each call is its own `Assistant` that borrows the loaded models; messages carry a `line` id (none = yours).
 - My Voice: Settings, Voice & AI, copies the owner's voice from 25 seconds of reading (`copy_me` in `engine/main.py`, ZONOS3-Mini). The first sentence must agree to it and is checked with speech recognition. Only 192 numbers are kept, in `my-voice/<language>.npy`; the recording never reaches the disk. In this voice a call always opens by saying it's an AI, even with a custom greeting.
@@ -16,4 +133,4 @@ A Mac app you talk to, in 41 languages. Speech recognition, the AI model (llama.
 - The app was first called Duplex; this project folder still is. Models, settings and call transcripts are in `~/Library/Application Support/Alapia`.
 - `old-web/` is the earlier browser version; `old-web/start.command` still runs it.
 
-Run `./signing.sh` once before building: it makes a free local certificate, so macOS keeps Alapia's microphone and system audio permissions from one build to the next.
+</details>
