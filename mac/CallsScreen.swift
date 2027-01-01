@@ -79,7 +79,8 @@ struct CallsScreen: View {
 
     private var status: some View {
         let s = engine.state, mode = s.settings.calls
-        return HStack(spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
+          HStack(spacing: 12) {
             Image(systemName: mode == "off" ? "phone.down.fill" : "phone.fill").font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(mode == "off" ? Color.secondary : Color.page).frame(width: 36, height: 36)
                 .background(Circle().fill(mode == "off" ? Color.primary.opacity(0.08) : Color.other))
@@ -97,6 +98,8 @@ struct CallsScreen: View {
                 }
                 .labelsHidden().fixedSize()
             } else { SettingsLink { Text("Set Up") }.simultaneousGesture(TapGesture().onEnded { UserDefaults.standard.set("calls", forKey: "settingsTab") }) }
+          }
+          if s.cable && mode == "auto" { Divider(); AnswerRow() }
         }
         .padding(12).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.raised).shadow(color: .black.opacity(0.06), radius: 4, y: 1))
     }

@@ -103,7 +103,7 @@ static OSStatus get(AudioObjectID o, const AudioObjectPropertyAddress *a, UInt32
     if (device) switch (a->mSelector) {
     case kAudioDevicePropertyDeviceUID: STRING(voice ? CFSTR("AlapiaVoice_UID") : UIDS[(o - MIC) / 2]);
     case kAudioDevicePropertyModelUID: STRING(CFSTR("AlapiaAudio"));
-    case kAudioDevicePropertyTransportType: FIXED(UInt32, kAudioDeviceTransportTypeVirtual);
+    case kAudioDevicePropertyTransportType: FIXED(UInt32, voice ? kAudioDeviceTransportTypeVirtual : kAudioDeviceTransportTypeUSB);     // WhatsApp refuses microphones that say they're virtual
     case kAudioDevicePropertyRelatedDevices: LIST(AudioObjectID, 1, o);
     case kAudioDevicePropertyClockDomain: FIXED(UInt32, 'Alap');
     case kAudioDevicePropertyDeviceIsAlive: FIXED(UInt32, 1);

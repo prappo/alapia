@@ -8,7 +8,7 @@
 <key>CFBundleName</key><string>AlapiaAudio</string>
 <key>CFBundlePackageType</key><string>BNDL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>CFPlugInFactories</key><dict><key>6E1B1C0A-5C0E-4B7E-9A57-0D6F6A1F2B31</key><string>AlapiaAudio_Create</string></dict>
 <key>CFPlugInTypes</key><dict><key>443ABAB8-E7B3-491A-B985-BEB9187030DB</key><array><string>6E1B1C0A-5C0E-4B7E-9A57-0D6F6A1F2B31</string></array></dict>

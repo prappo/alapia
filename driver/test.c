@@ -35,7 +35,7 @@ int main(void) {
         for (UInt32 room = 0; room <= n; room += n < 4 ? 1 : 4) { unsigned char *b = malloc(room + 8); memset(b, 0xEE, room + 8); m = 0; OSStatus r = CALL(GetPropertyData, o, 0, &a, 0, NULL, room, &m, b);
             for (int i = 0; i < 8; i++) CHECK(b[room + i] == 0xEE); if (room == n) CHECK(!r && m == n); free(b); asked++; }
     }
-    CHECK(u32(MIC, 'dflt', 'inpt') == 1 && u32(MIC + 6, 'dflt', 'inpt') == 1); CHECK(u32(MIC, 'dflt', 'outp') == 0); CHECK(u32(VOICE, 'dflt', 'outp') == 0); CHECK(u32(VOICE, 'dflt', 'inpt') == 0);
+    CHECK(u32(MIC, 'dflt', 'inpt') == 1 && u32(MIC + 6, 'dflt', 'inpt') == 1); CHECK(u32(MIC, 'dflt', 'outp') == 0); CHECK(u32(VOICE, 'dflt', 'outp') == 0); CHECK(u32(VOICE, 'dflt', 'inpt') == 0); CHECK(u32(MIC, 'tran', 'glob') == 'usb ' && u32(VOICE, 'tran', 'glob') == 'virt');
     // Who hears what: microphone n plays channel n, and nothing else.
     put(1000, 512); for (int i = 0; i < MICS; i++) { mic = MIC + 2 * i; CHECK(near(hear(12, 1000, 512), .1f * (i + 1))); }
     CHECK(hear(11, 1000 + RING, 512) == 0); CHECK(hear(11, 5000, 512) == 0); CHECK(hear(11, -600, 512) == 0);        // old sound never comes back round

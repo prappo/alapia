@@ -17,6 +17,7 @@ enum Sound {
     static var anyRealMic: String? {
         if device("BuiltInMicrophoneDevice") != nil { return "BuiltInMicrophoneDevice" }
         return list(kAudioHardwarePropertyDevices).first { d in
+            if isCable(text(d, kAudioDevicePropertyDeviceUID)) { return false }      // ours pass for USB ones
             var a = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreams, mScope: kAudioObjectPropertyScopeInput, mElement: kAudioObjectPropertyElementMain), n = UInt32(0)
             return AudioObjectGetPropertyDataSize(d, &a, 0, nil, &n) == noErr && n > 0 && value(d, kAudioDevicePropertyTransportType, UInt32(0)).map { $0 != kAudioDeviceTransportTypeVirtual && $0 != kAudioDeviceTransportTypeAggregate } == true
         }.flatMap { text($0, kAudioDevicePropertyDeviceUID) }

@@ -20,6 +20,7 @@ You answer. The AI talks. You read along. It speaks 41 languages and runs entire
 ## What it does
 
 - **Takes over calls in the apps you already use.** Alapia notices when a call starts in Chrome, Slack, Zoom or another app, and can talk for you. Your side goes silent, and you can take the call back at any moment.
+- **Answers WhatsApp for you.** Turn it on, and Alapia picks up WhatsApp voice calls after 5 seconds of ringing.
 - **Handles two calls at once.** Each caller hears only their own answers.
 - **Saves every call as text**, so you can read and search it later.
 - **Talks with you too.** Ask it anything out loud, and interrupt it whenever you like.
@@ -100,9 +101,10 @@ Then pick a language and an AI model:
 
 ## Good to know
 
-- You answer the call yourself. Alapia takes over from there.
+- Only WhatsApp calls can be answered automatically, for now. In other apps you answer, and Alapia takes over from there.
+- Automatic answering picks up for everyone who calls. It needs WhatsApp open, your Mac unlocked, and Alapia allowed under Privacy & Security, Accessibility. Calls with a separate video answer button are left ringing.
 - It can't tell apart two calls inside the same app, such as two Chrome tabs.
-- Calls have been tested with practice callers and a practice call page in Chrome. Real WhatsApp, Slack, Meet and Zoom calls still need testing.
+- Tested on a real call in WhatsApp's Mac app, and with practice calls in Chrome. Real Slack, Meet and Zoom calls still need testing.
 - 12 of the languages are marked "basic" in the app. It understands speech less accurately in those.
 - Calls are saved as text. Many places require you to tell the caller, so check the rules where you live.
 
@@ -126,6 +128,7 @@ The app is written in SwiftUI, with a Python voice engine inside it. The Alapia 
 - My Voice: Settings, Voice & AI, copies the owner's voice from 25 seconds of reading (`copy_me` in `engine/main.py`, ZONOS3-Mini). The first sentence must agree to it and is checked with speech recognition. Only 192 numbers are kept, in `my-voice/<language>.npy`; the recording never reaches the disk. In this voice a call always opens by saying it's an AI, even with a custom greeting.
 - Driver: `driver/AlapiaAudio.c`, a Core Audio server plug-in, installed from Settings, Calls (`mac/Driver.swift`). Microphone n plays channel n of the "Alapia Voice" output. One microphone can't give each app different sound: macOS mixes them (measured). `driver/test.c` runs it without installing: `clang -fsanitize=address -framework CoreFoundation -framework CoreAudio driver/test.c`. Raise CFBundleVersion in `driver/Info.plist` when it changes, so the app offers the update.
 - Calls: `mac/Calls.swift` spots any app that uses the mic and plays sound at once. Each call gets its own virtual mic (from our own driver, or BlackHole for apps set to it; the AI takes two at once); a free one is kept as the Mac's default mic, fed with your voice until the AI takes over (browsers ignore a mic change once a call has started). Two calls inside one app can't be told apart.
+- Answering: `mac/Ringer.swift` presses WhatsApp's `CallUI_AcceptButton` through Accessibility, reading only the hidden names of controls in windows that have just opened. WhatsApp refuses microphones that report themselves as virtual, so the driver's say they're USB. If it's ever seen on the real microphone, answering stops, so callers don't hear the room.
 - Finished calls are text files in `calls/` under the folder below; the Calls screen reads them back.
 - AI model: `engine/brain.py` runs `vendor/llama/llama-server`, llama.cpp's own server (1.2.0-dev, commit 868803eb5, MIT; the arm64 half of the copy inside Ollama.app 0.40). It listens on a private socket file and keeps one slot per conversation. Models are Gemma 4 files pinned by SHA-256; ones already downloaded by Ollama are cloned, not fetched again.
 - Knowledge: `engine/knowledge.py`. Each item is for the owner only unless marked for callers; calls are never given the rest. Up to 12,000 characters go straight into the AI's instructions; longer documents are searched per question by matching word pieces, so a question in one language won't find passages in another.

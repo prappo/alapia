@@ -163,6 +163,7 @@ private struct CallsTab: View {
         Form {
             Section {
                 WhenPicker()
+                AnswerRow()
                 Toggle(isOn: Binding(get: { s.settings.callAloud }, set: { engine.set("call_aloud", $0) })) {
                     Text("Let me hear the call")
                     Text("When off, you only see the conversation. Changes apply from the next call.")

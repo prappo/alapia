@@ -43,8 +43,13 @@ struct Waiting: Identifiable, Equatable {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var streak: [String: Int] = [:]            // app -> seconds its call has been seen for
     @ObservationIgnored private var declined: Set<String> = []             // you took these over: stay out until they end
+    @ObservationIgnored private let ringer = Ringer()
+    /// An app whose call we answered ourselves. Until the AI is on, the caller hears nothing: you may not know the line is open.
+    @ObservationIgnored private var answered: (family: String, at: Date, talking: Bool)?
+    @ObservationIgnored private var settled = 0    // how long WhatsApp has used the same microphone
+    @ObservationIgnored private var wasOurs = false
     /// Apps that switch microphone mid-call when the Mac's default changes. Browsers don't.
-    @ObservationIgnored private var followers = Set(UserDefaults.standard.stringArray(forKey: "followers") ?? [])
+    @ObservationIgnored private var followers = Set((UserDefaults.standard.stringArray(forKey: "followers") ?? []) + [Ringer.app])
 
     /// Things that use the microphone and sound without being calls.
     private static let ignore = ["com.apple.CoreSpeech", "com.apple.Siri", "com.apple.assistantd", "com.apple.QuickTimePlayerX", "com.apple.VoiceMemos",
@@ -103,6 +108,20 @@ struct Waiting: Identifiable, Equatable {
         }
         declined = declined.filter { f in apps[f]?.contains(where: \.listening) == true }
 
+        // WhatsApp opens the Mac's default microphone for a moment before its own choice: wait until it has settled.
+        let whats = mics(Ringer.app), ours = whats.contains(where: Sound.isCable)
+        settled = whats.isEmpty ? 0 : ours == wasOurs ? settled + 1 : 0
+        wasOurs = ours
+        if settled >= 3 { Ringer.deaf = !ours }
+        if let a = answered {
+            let open = apps[a.family]?.contains(where: \.listening) == true
+            if open { answered?.talking = true } else if a.talking || Date().timeIntervalSince(a.at) > 20 { answered = nil }      // over, or it never started
+        }
+        if armed, Ringer.ready, engine.state.settings.calls == "auto" {
+            let free = answered == nil && !engine.state.busy && live.count < 2 && !live.contains { $0.caller.family == Ringer.app }
+            ringer.look(press: free) { self.answered = $0 ? (Ringer.app, .now, false) : nil; self.declined.remove(Ringer.app); self.route() }
+        }
+
         let taken = Set(live.map(\.caller.family))
         let found = !armed ? [] : apps.filter { f, u in !taken.contains(f) && u.contains(where: \.listening) && u.contains(where: \.playing) }.keys.sorted()
         streak = Dictionary(uniqueKeysWithValues: found.map { ($0, (streak[$0] ?? -1) + 1) })
@@ -114,6 +133,8 @@ struct Waiting: Identifiable, Equatable {
             let problem: String? = if live.count >= 2 { "The AI is already on two calls. End or take over one first."
             } else if let clash {
                 "This call shares a microphone with \(clash.caller.name). Choose Default as the microphone in \(name), or \(free?.name ?? "another one")."
+            } else if cable == nil && !reading.isEmpty && f == Ringer.app {
+                "WhatsApp is using your real microphone. Open the audio menu in its call window and choose “Use system setting” as the microphone."
             } else if cable == nil && !reading.isEmpty {
                 "\(name) is using your real microphone, so callers can't hear the AI. Choose Default as the microphone in \(name), then call again."
             } else { nil }
@@ -122,7 +143,7 @@ struct Waiting: Identifiable, Equatable {
         if now != waiting { waiting = now }
         // A couple of seconds' patience: ringing tones and "check your camera" pages come and go.
         if engine.state.settings.calls == "auto", !engine.state.busy,
-           let w = waiting.first(where: { streak[$0.id] ?? 0 >= 2 && $0.problem == nil && !declined.contains($0.id) }) { join(w) }
+           let w = waiting.first(where: { streak[$0.id] ?? 0 >= ($0.id == answered?.family ? 0 : 2) && $0.problem == nil && !declined.contains($0.id) }) { join(w) }
         steer()
         route(users)
     }
@@ -132,6 +153,7 @@ struct Waiting: Identifiable, Equatable {
         let c = OnCall(w.caller, cable), id = c.id
         let family = w.caller.family, aloud = engine.state.settings.callAloud
         add(c)
+        if answered?.family == w.id { answered = nil }
         waiting.removeAll { $0.id == w.id }
         route()                                    // from here the caller hears the AI, not you
         Task {
@@ -211,7 +233,7 @@ struct Waiting: Identifiable, Equatable {
 
     /// Your voice goes into every cable an app is listening to, except where the AI is talking.
     private func route(_ users: [Sound.User]? = nil) {
-        let reading = !armed ? [] : Set((users ?? others()).filter(\.listening).flatMap { Sound.microphones($0.id) })
+        let reading = !armed ? [] : Set((users ?? others()).filter { $0.listening && $0.family != answered?.family }.flatMap { Sound.microphones($0.id) })
         var mic = Self.realMic ?? "BuiltInMicrophoneDevice"
         if Sound.device(mic) == nil { mic = Sound.anyRealMic ?? mic }      // the headset was unplugged
         for c in Sound.cables {

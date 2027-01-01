@@ -23,7 +23,7 @@ if [[ ! -e $work/AppIcon.icns || mac/icon.swift -nt $work/AppIcon.icns ]]; then
   iconutil -c icns $work/i.iconset -o $work/AppIcon.icns
 fi
 rm -rf $app; mkdir -p $app/Contents/MacOS $res/engine
-swiftc -O -swift-version 5 -target arm64-apple-macos14.4 -parse-as-library mac/{App,Audio,Calls,CallsScreen,Knowledge,MyVoice,Driver,Engine,Ribbon,Talk,Welcome,Settings}.swift -o $app/Contents/MacOS/Alapia
+swiftc -O -swift-version 5 -target arm64-apple-macos14.4 -parse-as-library mac/{App,Audio,Calls,CallsScreen,Knowledge,MyVoice,Driver,Engine,Ribbon,Ringer,Talk,Welcome,Settings}.swift -o $app/Contents/MacOS/Alapia
 strip -x $app/Contents/MacOS/Alapia
 cp mac/Info.plist $app/Contents/; cp $work/AppIcon.icns $res/
 cp -Rc $work/python $res/python
